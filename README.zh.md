@@ -9,7 +9,7 @@
 
 这是一个独立的、**非官方**的 SwiftUI/AppKit 原生 macOS 客户端，面向 [DSH](https://github.com/deepseek-ai/deepseek-harness)（DeepSeek Harness）——不是 WebView 或 Electron 包装器，也与 DeepSeek AI 官方无关联、未经其认可。界面、工作区选择、会话视图、输入编辑器、运行状态、文件夹操作、设置面板、菜单栏和系统通知都由 macOS 原生 API 实现。
 
-Agent 推理、工具、MCP、终端、文件系统与子代理仍由 DSH runtime 提供。App 内置 Node.js 和完整 DSH runtime，运行时不依赖系统已安装的 node 或 dsh。
+Agent 推理、工具、MCP、终端、文件系统与子代理仍由 DSH runtime 提供。App 不内置 Node.js 或 DSH，而是直接复用本机已安装的 `dsh`，因此产物更小、DSH 版本也由用户统一管理。
 
 ![主窗口：原生三栏界面在样例工作区中运行任务](docs/screenshots/hero.png)
 
@@ -22,7 +22,7 @@ Agent 推理、工具、MCP、终端、文件系统与子代理仍由 DSH runtim
 - 常驻菜单栏图标 + 系统通知，覆盖审批请求、Agent 提问与本轮任务完成——这是浏览器标签页在架构上做不到的能力。
 - 设置编辑器内置两选一的 revision 冲突恢复（放弃修改重载 / 保留修改基于最新版本重试），而不是让保存操作静默卡住。
 - 原生 Finder 打开工作区、运行时设置面板、错误诊断与退出生命周期。
-- 内置 universal Node.js 与 DSH runtime；不依赖全局 npm 安装或 Finder 的 PATH。
+- 自动发现 Homebrew、npm、pnpm、Volta、asdf/mise、nvm/fnm 等常见位置中的本机 DSH；Finder 启动不依赖终端继承 PATH。
 
 完整的"对照 web 客户端实现了什么、哪些是原生独有能力、还有哪些没做"的活文档见 [macos/WEB_PARITY.md](macos/WEB_PARITY.md)。
 
@@ -36,20 +36,22 @@ Agent 推理、工具、MCP、终端、文件系统与子代理仍由 DSH runtim
 > xattr -rd com.apple.quarantine "/Applications/DeepSeek Harness.app"
 > ```
 >
-> 不想信任未 notarize 的二进制？下面从源码构建只要一条命令，产物完全自包含。
+> 不想信任未 notarize 的二进制？下面从源码构建只要一条命令。
 
 ## 构建
 
-要求：macOS 13+、Swift Command Line Tools；构建机需要一份完整 DSH 安装和 Node。运行生成的 App 不要求这两个全局安装。
+要求：macOS 13+、Swift Command Line Tools。构建本身不需要 Node 或 DSH；运行 App 前需要在本机安装 DSH：
+
+```bash
+npm install -g @deepseek-ai/dsh
+```
 
 ```bash
 ./scripts/build-macos-app.sh
 open "dist/DeepSeek Harness.app"
 ```
 
-脚本会自动探测 `PATH` 上的 `node` 和全局安装的 `@deepseek-ai/dsh`（没有就 `npm install -g @deepseek-ai/dsh`）；如果你的安装在别处，用 `NODE_SOURCE` / `DSH_SOURCE` 环境变量覆盖。
-
-产物是 `dist/DeepSeek Harness.app`，视打包的 DSH 版本大约 340–570 MB。该版本采用 ad-hoc 签名，只适合本机开发/测试。正式分发需从固定 Node/DSH release artifact 构建、按架构整理原生 addon、逐层 Developer ID 签名、启用 hardened runtime、notarize 并制作 DMG/ZIP。
+产物是 `dist/DeepSeek Harness.app`，只包含原生客户端代码与图标，不包含 Node.js、DSH 或 `node_modules`。App 会自动发现常见安装位置；特殊路径可在启动 App 时用 `DSH_EXECUTABLE=/绝对路径/dsh` 覆盖。该版本采用 ad-hoc 签名，只适合本机开发/测试；正式分发仍需 Developer ID 签名、hardened runtime、notarize 并制作 DMG/ZIP。
 
 ## 使用
 
@@ -67,7 +69,7 @@ open "dist/DeepSeek Harness.app"
 # 快速、无副作用的原生契约检查：编译全部生产 Swift 源码和 RPC 编码 fixture。
 ./scripts/test-macos-native.sh
 
-# 打包后运行：在临时 DSH_HOME 启动内置 Host，并检查只读 Host API 响应。
+# 打包后运行：在临时 DSH_HOME 启动本机 DSH Host，并检查 Host API 响应。
 ./scripts/build-macos-app.sh
 ./scripts/test-macos-native.sh --smoke
 
@@ -84,4 +86,4 @@ codesign --verify --deep --strict --verbose=2 "dist/DeepSeek Harness.app"
 
 ## 许可证与归属
 
-本项目自身源码采用 [MIT 许可证](LICENSE)。**构建出的 App** 额外内置了未经修改的 `@deepseek-ai/dsh`（MIT，版权归 DeepSeek 所有）和 Node.js 运行时；完整归属说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。本项目与 DeepSeek AI 官方无关联，未经其认可。
+本项目自身源码采用 [MIT 许可证](LICENSE)。构建出的 App 不再分发 Node.js 或 `@deepseek-ai/dsh`；运行时调用用户自行安装的 DSH。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。本项目与 DeepSeek AI 官方无关联，未经其认可。

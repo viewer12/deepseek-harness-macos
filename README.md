@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 An independent, **unofficial** SwiftUI/AppKit native macOS client for [DSH](https://github.com/deepseek-ai/deepseek-harness) (DeepSeek Harness) — not a WebView or Electron wrapper, and not affiliated with or endorsed by DeepSeek AI. The window, workspace picker, session view, composer, run state, folder actions, settings panels, menu bar, and system notifications are all built with native macOS APIs.
 
-Agent reasoning, tools, MCP, terminal, filesystem, and subagents are still provided by the bundled DSH runtime. The app embeds Node.js and a complete DSH runtime, so it doesn't depend on a system-wide Node or `dsh` install to run.
+Agent reasoning, tools, MCP, terminal, filesystem, and subagents are still provided by DSH. The app does not embed Node.js or DSH; it reuses the locally installed `dsh`, keeping the app small and leaving DSH version management in one place.
 
 ![Main window: native three-pane UI running a task in a sample workspace](docs/screenshots/hero.png)
 
@@ -22,7 +22,7 @@ Agent reasoning, tools, MCP, terminal, filesystem, and subagents are still provi
 - A persistent menu bar item and system notifications for approval requests, agent questions, and turn completion — capability a browser tab structurally can't provide.
 - Settings editor with inline, two-choice revision-conflict recovery (discard-and-reload or keep-edits-and-retry) instead of a silently stalled save.
 - Native Finder integration, runtime settings panel, error diagnostics, and quit lifecycle.
-- Bundles a universal Node.js + DSH runtime — no dependency on a global npm install or the Finder's `PATH`.
+- Finds local DSH installations from Homebrew, npm, pnpm, Volta, asdf/mise, nvm/fnm, and other common locations without relying on Finder inheriting a terminal `PATH`.
 
 See [macos/WEB_PARITY.md](macos/WEB_PARITY.md) for the living matrix of what's implemented against the web client, what's native-only, and what's still open.
 
@@ -36,20 +36,22 @@ Grab the zip from the [latest release](https://github.com/luochenw/deepseek-harn
 > xattr -rd com.apple.quarantine "/Applications/DeepSeek Harness.app"
 > ```
 >
-> Prefer not to trust an un-notarized binary? Build from source below — one command, and the result is self-contained.
+> Prefer not to trust an un-notarized binary? Build from source below with one command.
 
 ## Build
 
-Requirements: macOS 13+, Swift Command Line Tools. The build machine needs a full DSH install and Node; running the built app requires neither globally.
+Requirements: macOS 13+ and Swift Command Line Tools. Building does not require Node or DSH; running the app requires a local DSH installation:
+
+```bash
+npm install -g @deepseek-ai/dsh
+```
 
 ```bash
 ./scripts/build-macos-app.sh
 open "dist/DeepSeek Harness.app"
 ```
 
-The script auto-detects `node` on your `PATH` and a globally-installed `@deepseek-ai/dsh` (`npm install -g @deepseek-ai/dsh` if you don't have one); override with the `NODE_SOURCE` / `DSH_SOURCE` env vars if yours live elsewhere.
-
-The result is `dist/DeepSeek Harness.app`, roughly 340–570MB depending on the DSH version bundled. It's ad-hoc signed — fine for local development, not for distribution. A real release build would build from a pinned Node/DSH release artifact, arrange native addons per architecture, sign every layer with a Developer ID, enable the hardened runtime, notarize, and produce a DMG/ZIP.
+The result is `dist/DeepSeek Harness.app` and contains only the native client and its icon—no Node.js, DSH, or `node_modules`. The app searches common installation locations automatically; set `DSH_EXECUTABLE=/absolute/path/to/dsh` when launching it for a custom location. It's ad-hoc signed—fine for local development, not distribution. A real release still needs Developer ID signing, hardened runtime, notarization, and a DMG/ZIP.
 
 ## Usage
 
@@ -67,7 +69,7 @@ This repo deliberately has no Xcode or SwiftPM test project — production build
 # Fast, side-effect-free native contract check: compiles every production Swift source + RPC-encoding fixtures.
 ./scripts/test-macos-native.sh
 
-# After a build: starts the bundled Host in a temp DSH_HOME and checks read-only Host API responses.
+# After a build: starts the local DSH Host in a temp DSH_HOME and checks Host API responses.
 ./scripts/build-macos-app.sh
 ./scripts/test-macos-native.sh --smoke
 
@@ -84,4 +86,4 @@ Issues and PRs welcome. Before changing code, read [CLAUDE.md](CLAUDE.md) — it
 
 ## License and attribution
 
-This project's own source is [MIT licensed](LICENSE). A **built app** additionally embeds an unmodified copy of `@deepseek-ai/dsh` (MIT, Copyright DeepSeek) and a Node.js runtime; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full attribution. This project is not affiliated with or endorsed by DeepSeek AI.
+This project's own source is [MIT licensed](LICENSE). The built app does not redistribute Node.js or `@deepseek-ai/dsh`; it invokes the user's local DSH installation. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This project is not affiliated with or endorsed by DeepSeek AI.

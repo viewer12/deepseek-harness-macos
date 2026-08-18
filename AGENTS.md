@@ -4,7 +4,7 @@ This file is the code-style and architecture reference for `deepseek-harness-mac
 
 ## What this is
 
-A SwiftUI/AppKit **native** macOS client for [DSH](https://github.com/deepseek-ai/deepseek-harness) (DeepSeek Harness), an open-source agent coding harness. It is not a WebView wrapper: the bundled DSH Host runs as a local process, and the native UI drives it entirely over its documented loopback RPC + WebSocket protocol. See [README.md](README.md) for the product description and [macos/WEB_PARITY.md](macos/WEB_PARITY.md) for the living gap list against the web client this app tracks parity with.
+A SwiftUI/AppKit **native** macOS client for [DSH](https://github.com/deepseek-ai/deepseek-harness) (DeepSeek Harness), an open-source agent coding harness. It is not a WebView wrapper: the locally installed DSH Host runs as a child process, and the native UI drives it entirely over its documented loopback RPC + WebSocket protocol. See [README.md](README.md) for the product description and [macos/WEB_PARITY.md](macos/WEB_PARITY.md) for the living gap list against the web client this app tracks parity with.
 
 ## Repository layout
 
@@ -14,7 +14,8 @@ macos/DSHApp/       All Swift sources — flat directory, no Xcode project (see 
                         and every top-level SwiftUI View (Sidebar, ConversationView,
                         Composer, DetailsPanel, SettingsView, ...)
   DSHHostProtocol.swift   RPC envelope types, DSHHostClient actor, DSHHostRuntime
-                          (spawns/reads the bundled `dsh web` process)
+                          (spawns/reads the locally installed `dsh web` process)
+  DSHLocalRuntime.swift   Local `dsh` discovery, PATH construction, legacy migration
   DSHHostClientExtensions.swift   Additional DSHHostClient RPC methods (subagents,
                                   presets, goal, queue, respond) split out of the
                                   core file above
@@ -75,7 +76,7 @@ When adding a feature:
 - `DSHHostClient` is an `actor`. Every RPC call goes through the single
   generic `call<Payload, Value>(_:payload:as:)`, which POSTs a
   `DSHRPCEnvelope` (`{type: "client-request", rpcId, method, payload}`) to
-  `api/<method>` on the bundled Host and decodes a `DSHRPCServerResponse`.
+  `api/<method>` on the local Host and decodes a `DSHRPCServerResponse`.
   Add new calls as small typed wrapper methods (see any existing method in
   `DSHHostProtocol.swift`) — never call `.call(...)` directly from a View or
   from `HarnessController` business logic.
@@ -118,5 +119,5 @@ plutil -lint "dist/DeepSeek Harness.app/Contents/Info.plist"
 codesign --verify --deep --strict --verbose=2 "dist/DeepSeek Harness.app"
 ```
 
-`NODE_SOURCE` and `DSH_SOURCE` env vars override what the build embeds; see
-`scripts/build-macos-app.sh` for their auto-detected defaults.
+The build embeds no Node.js or DSH runtime. At launch the app discovers a local
+`dsh`; `DSH_EXECUTABLE` overrides auto-detection for nonstandard installs.

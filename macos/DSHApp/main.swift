@@ -75,10 +75,9 @@ final class HarnessController: ObservableObject {
     /// row updates in place when the result lands without mutating messages.
     var toolCallId: String?
     /// True for `source: {kind:"plugin", plugin:"session-relay"}` messages
-    /// (dsh-tool-session-relay) — the one non-"user" source kind admitted
-    /// past the injected-context filter below, so the transcript can show
-    /// who a cross-session message came from without text-sniffing the
-    /// plugin's envelope wording.
+    /// from a separately installed compatible relay plugin — the one
+    /// non-"user" source kind admitted past the injected-context filter, so
+    /// existing history remains renderable without text-sniffing envelopes.
     var isRelayMessage = false
   }
 
@@ -496,9 +495,4 @@ final class HarnessController: ObservableObject {
     }
     return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/DeepSeek Harness/dsh", isDirectory: true)
   }
-  var resources: URL { Bundle.main.resourceURL! }
-  var runtime: URL { resources.appendingPathComponent("Runtime") }
-  var bundledNode: URL { Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/node") }
-  var bundledDSH: URL { runtime.appendingPathComponent("dsh/lib/bin.js") }
-
 }

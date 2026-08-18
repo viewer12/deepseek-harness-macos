@@ -20,7 +20,7 @@ jobs:
         run: ./scripts/test-macos-native.sh
       - name: Unit tests (macos/DSHTests)
         run: ./scripts/test-macos-native.sh --unit
-      - name: Install DSH runtime (bundled into the build)
+      - name: Install local DSH runtime (smoke-test dependency only)
         run: npm install -g @deepseek-ai/dsh
       - name: Build DeepSeek Harness.app
         run: ./scripts/build-macos-app.sh

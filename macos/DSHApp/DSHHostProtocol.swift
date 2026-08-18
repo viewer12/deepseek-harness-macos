@@ -336,36 +336,33 @@ struct DSHSettingsUpdatePayload: Encodable {
   let expectedRevision: Int?
 }
 
-/// Starts the packaged DSH Web Host. The native UI consumes its persistent Host
+/// Starts the locally installed DSH Web Host. The native UI consumes its persistent Host
 /// protocol instead of launching one headless process per prompt.
 final class DSHHostRuntime {
   private static let startupTimeout: TimeInterval = 20
 
-  private let node: URL
-  private let dsh: URL
+  private let installation: DSHLocalInstallation
   private let home: URL
   private var process: Process?
   private var output = ""
 
-  init(node: URL, dsh: URL, home: URL) {
-    self.node = node
-    self.dsh = dsh
+  init(installation: DSHLocalInstallation, home: URL) {
+    self.installation = installation
     self.home = home
   }
 
   func start(onReady: @escaping (Result<URL, Error>) -> Void) {
     guard process == nil else { return }
     let process = Process()
-    process.executableURL = node
-    process.arguments = [dsh.path, "web", "--host", "127.0.0.1", "--port", "0"]
+    process.executableURL = installation.executable
+    process.arguments = ["web", "--host", "127.0.0.1", "--port", "0"]
     var environment = ProcessInfo.processInfo.environment
     environment["DSH_HOME"] = home.path
-    environment["PATH"] = "\(node.deletingLastPathComponent().path):/usr/bin:/bin:/usr/sbin:/sbin"
+    environment["PATH"] = installation.searchPath
     process.environment = environment
-    let stdout = Pipe()
-    let stderr = Pipe()
-    process.standardOutput = stdout
-    process.standardError = stderr
+    let outputPipe = Pipe()
+    process.standardOutput = outputPipe
+    process.standardError = outputPipe
     self.process = process
 
     var resolved = false
@@ -374,17 +371,19 @@ final class DSHHostRuntime {
       guard !resolved else { return }
       resolved = true
       timeoutItem?.cancel()
-      stdout.fileHandleForReading.readabilityHandler = nil
       onReady(result)
     }
-    let timeout = DispatchWorkItem { resolve(.failure(URLError(.timedOut))) }
+    let timeout = DispatchWorkItem {
+      if process.isRunning { process.terminate() }
+      resolve(.failure(DSHLocalRuntimeError.timedOut))
+    }
     timeoutItem = timeout
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.startupTimeout, execute: timeout)
 
-    stdout.fileHandleForReading.readabilityHandler = { [weak self] handle in
+    outputPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
       let chunk = String(decoding: handle.availableData, as: UTF8.self)
       DispatchQueue.main.async {
-        guard let self else { return }
+        guard let self, !resolved else { return }
         self.output += chunk
         for line in self.output.split(separator: "\n", omittingEmptySubsequences: true) {
           let value = String(line)
@@ -392,10 +391,11 @@ final class DSHHostRuntime {
           resolve(.success(url))
           return
         }
+        if self.output.utf8.count > 8_192 { self.output = String(self.output.suffix(8_192)) }
       }
     }
-    process.terminationHandler = { ended in
-      if ended.terminationStatus != 0 { DispatchQueue.main.async { resolve(.failure(URLError(.cannotConnectToHost))) } }
+    process.terminationHandler = { [weak self] ended in
+      DispatchQueue.main.async { resolve(.failure(DSHLocalRuntimeError.exited(ended.terminationStatus, self?.output ?? ""))) }
     }
     do { try process.run() } catch { resolve(.failure(error)) }
   }

@@ -3,10 +3,14 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP="${1:-$ROOT/dist/DeepSeek Harness.app}"
-NODE="$APP/Contents/MacOS/node"
-DSH="$APP/Contents/Resources/Runtime/dsh/lib/bin.js"
+DSH="${DSH_EXECUTABLE:-$(command -v dsh || true)}"
+NODE="${NODE_EXECUTABLE:-$(command -v node || true)}"
 HOME_DIR="$(mktemp -d)"
 LOG="$HOME_DIR/host.log"
+
+[[ -x "$APP/Contents/MacOS/DSH" ]] || { echo "Built app executable is missing: $APP" >&2; exit 1; }
+[[ -n "$DSH" && -x "$DSH" ]] || { echo "Local dsh executable not found. Install it with: npm install -g @deepseek-ai/dsh" >&2; exit 1; }
+[[ -n "$NODE" && -x "$NODE" ]] || { echo "Local node executable is required to test the local DSH installation." >&2; exit 1; }
 
 cleanup() {
   [[ -n "${PID:-}" ]] && kill "$PID" 2>/dev/null || true
@@ -15,7 +19,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-DSH_HOME="$HOME_DIR" "$NODE" "$DSH" web --host 127.0.0.1 --port 0 >"$LOG" 2>&1 &
+DSH_HOME="$HOME_DIR" PATH="$(dirname "$DSH"):${PATH:-/usr/bin:/bin}" "$DSH" web --host 127.0.0.1 --port 0 >"$LOG" 2>&1 &
 PID=$!
 
 for _ in $(seq 1 50); do

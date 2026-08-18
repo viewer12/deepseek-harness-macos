@@ -80,7 +80,15 @@ extension HarnessController {
   }
 
   func startPersistentHost() {
-    let runtime = DSHHostRuntime(node: bundledNode, dsh: bundledDSH, home: dshHome)
+    let installation: DSHLocalInstallation
+    do {
+      try DSHLegacyRuntimeMigration.removeBundledSessionRelay(from: dshHome)
+      installation = try DSHExecutableResolver.resolve()
+    } catch {
+      hostStatus = "Host 启动失败：\(error.localizedDescription)"
+      return
+    }
+    let runtime = DSHHostRuntime(installation: installation, home: dshHome)
     hostRuntime = runtime
     runtime.start { [weak self] result in
       guard let self else { return }
@@ -424,10 +432,9 @@ extension HarnessController {
     (message["source"] as? [String: Any])?["kind"] as? String
   }
 
-  /// True for `source: {kind:"plugin", plugin:"session-relay"}` — the one
-  /// non-"user" source kind admitted past the injected-context filter, since
-  /// it carries real cross-session conversation content rather than model
-  /// plumbing (agent-instructions, skill catalogs, snapshots stay filtered).
+  /// Compatibility for history/events emitted by a separately installed
+  /// relay plugin. This is the one non-"user" source kind admitted past the
+  /// injected-context filter; model plumbing stays filtered.
   private func liveIsRelayMessage(_ message: [String: Any]) -> Bool {
     liveSourceKind(message) == "plugin" && (message["source"] as? [String: Any])?["plugin"] as? String == "session-relay"
   }

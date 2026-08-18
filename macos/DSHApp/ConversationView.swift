@@ -446,10 +446,8 @@ private struct MessageBubble: View {
       HStack {
         Spacer(minLength: 180)
         VStack(alignment: .trailing, spacing: 5) {
-          // 跨会话信使投递的消息在正文里自带 "[跨会话消息 · 来自会话「X」]"
-          // 信封——这里只加一枚小标签复述来源，键的是结构化的 isRelayMessage
-          // 字段（source.plugin == "session-relay"），不裁剪信封本身：正文
-          // 原样全文展示。
+          // 兼容外部安装的 relay 插件及旧历史：只按结构化 source.plugin
+          // 加来源标签，不裁剪或猜测信封正文。
           if message.isRelayMessage {
             Label("来自其他会话", systemImage: "arrow.triangle.branch")
               .font(.system(size: 10.5, weight: .medium))
