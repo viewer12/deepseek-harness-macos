@@ -34,3 +34,4 @@ jobs:
           name: DeepSeek-Harness-lightweight-dmg
           path: dist/DeepSeek-Harness-lightweight.dmg
           if-no-files-found: error
+          retention-days: 7
