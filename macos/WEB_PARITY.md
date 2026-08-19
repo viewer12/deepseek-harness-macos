@@ -34,15 +34,6 @@ capability is only possible because this is a native app:
   click-to-activate path back into the app. See
   [native-menu-bar-and-notifications](.agents/notes/implemented/feature/2026-08-14-native-menu-bar-and-notifications.md).
 
-- **Cross-session relay** (experimental, off by default): a Settings toggle
-  mounts a host-plane cordis plugin (`macos/Runtime-extras/dsh-tool-session-relay/`)
-  giving the model `list_sessions`, `send_to_session`, and
-  `notify_session_on_done` tools, so one top-level session can discover and
-  message another directly — something the Host's own RPC surface and the
-  web client have no equivalent for (harness only ships ancestor-scoped
-  subagent messaging). See
-  [cross-session-relay](.agents/notes/implemented/feature/2026-08-17-cross-session-relay.md).
-
 ## Remaining web-parity work
 
 - Refine presentation parity for every tool render intent: terminal, diff, read, search, web results, and code dispatch (syntax highlighting, collapse/expand for long output). Attachment images gained a [zoomable lightbox](.agents/notes/implemented/feature/2026-08-14-attachment-lightbox.md); the cross-message attachment **rail** (a strip of every image in the session) is still open.
@@ -52,4 +43,4 @@ capability is only possible because this is a native app:
 
 ## Deliberate architecture
 
-The macOS app is SwiftUI/AppKit native. It starts the bundled DSH Host only as a local runtime, consumes its documented loopback RPC and WebSocket event protocol, and does not embed the Web UI in a WebView. Its RPC client implements the legacy dot-method `ApiProxy` surface (`session.*`, `workspace.*`, `subagent.*`, ...) plus a native Typert Gateway client (`/api/<namespace>/<method>`) covering `commands/*`, `messageFeedback/*`, and `pluginInventory/*`; newer Gateway namespaces such as `dynamicCordisRunner` self-modification remain unimplemented.
+The macOS app is SwiftUI/AppKit native. It starts the user's locally installed `dsh web` Host, consumes its documented loopback RPC and WebSocket event protocol, and does not embed the Web UI in a WebView or bundle Node.js/DSH. Its RPC client implements the legacy dot-method `ApiProxy` surface (`session.*`, `workspace.*`, `subagent.*`, ...) plus a native Typert Gateway client (`/api/<namespace>/<method>`) covering `commands/*`, `messageFeedback/*`, and `pluginInventory/*`; newer Gateway namespaces such as `dynamicCordisRunner` self-modification remain unimplemented.

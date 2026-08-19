@@ -137,7 +137,7 @@ extension HarnessController {
       catch { await MainActor.run { self.status = "取消失败：\(error.localizedDescription)" } }
     }
   }
-  /// The bundled Host is a long-lived child process, not per-message — this
+  /// The local Host is a long-lived child process, not per-message — this
   /// is the only place it's asked to stop. `deinit` firing is not reliable
   /// for a GUI app's actual quit path, so `applicationWillTerminate` (wired
   /// in DSHNativeApp) calls this explicitly.

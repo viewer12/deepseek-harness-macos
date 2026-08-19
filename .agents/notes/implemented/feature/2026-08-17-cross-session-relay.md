@@ -1,6 +1,6 @@
 # Agent Note: 会话互通 —— cordis 插件注册跨会话消息工具 + App 配套
 
-Status: implemented — M1/M2/M3 全部完成，端到端真实验证通过，高强度代码审查（8 角度 fan-out + 逐条验证）发现的问题已修复并复验
+Status: implemented — M1/M2/M3 曾随内置 Runtime 分发；后由 2026-08-18 本机 DSH 轻量运行时决策移除打包与设置入口
 
 ## Problem
 
