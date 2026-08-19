@@ -26,3 +26,11 @@ jobs:
         run: ./scripts/build-macos-app.sh
       - name: Smoke test the packaged Host (read + write RPC paths)
         run: ./scripts/test-macos-native.sh --smoke
+      - name: Package lightweight DMG
+        run: ./scripts/package-macos-dmg.sh
+      - name: Upload lightweight DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeepSeek-Harness-lightweight-dmg
+          path: dist/DeepSeek-Harness-lightweight.dmg
+          if-no-files-found: error

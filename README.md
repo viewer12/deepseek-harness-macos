@@ -51,6 +51,12 @@ npm install -g @deepseek-ai/dsh
 open "dist/DeepSeek Harness.app"
 ```
 
+To package the built app as a drag-to-Applications DMG on macOS:
+
+```bash
+./scripts/package-macos-dmg.sh
+```
+
 The result is `dist/DeepSeek Harness.app` and contains only the native client and its icon—no Node.js, DSH, or `node_modules`. The app searches common installation locations automatically; set `DSH_EXECUTABLE=/absolute/path/to/dsh` when launching it for a custom location. It's ad-hoc signed—fine for local development, not distribution. A real release still needs Developer ID signing, hardened runtime, notarization, and a DMG/ZIP.
 
 ## Usage
@@ -76,6 +82,7 @@ This repo deliberately has no Xcode or SwiftPM test project — production build
 # Pre-release bundle integrity checks.
 plutil -lint "dist/DeepSeek Harness.app/Contents/Info.plist"
 codesign --verify --deep --strict --verbose=2 "dist/DeepSeek Harness.app"
+hdiutil verify "dist/DeepSeek-Harness-lightweight.dmg"
 ```
 
 `NativeContractCheck.swift` is a compile-time fixture built alongside production types, covering the RPC envelope, text prompts, settings JSON patches, queue actions, and attachment references. `--smoke` never sends a prompt or mutates a workspace/credential — it verifies `host.describe`, session, workspace, settings, model, and preset read-only APIs against a temporary `DSH_HOME`. `--smoke /path/to/App.app` checks a non-default build.

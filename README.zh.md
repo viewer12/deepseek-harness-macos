@@ -51,6 +51,12 @@ npm install -g @deepseek-ai/dsh
 open "dist/DeepSeek Harness.app"
 ```
 
+在 macOS 上把已构建的 App 打包成可拖入「应用程序」的 DMG：
+
+```bash
+./scripts/package-macos-dmg.sh
+```
+
 产物是 `dist/DeepSeek Harness.app`，只包含原生客户端代码与图标，不包含 Node.js、DSH 或 `node_modules`。App 会自动发现常见安装位置；特殊路径可在启动 App 时用 `DSH_EXECUTABLE=/绝对路径/dsh` 覆盖。该版本采用 ad-hoc 签名，只适合本机开发/测试；正式分发仍需 Developer ID 签名、hardened runtime、notarize 并制作 DMG/ZIP。
 
 ## 使用
@@ -76,6 +82,7 @@ open "dist/DeepSeek Harness.app"
 # 发布前的 bundle 完整性检查。
 plutil -lint "dist/DeepSeek Harness.app/Contents/Info.plist"
 codesign --verify --deep --strict --verbose=2 "dist/DeepSeek Harness.app"
+hdiutil verify "dist/DeepSeek-Harness-lightweight.dmg"
 ```
 
 `NativeContractCheck.swift` 是与生产类型一起编译的契约 fixture，覆盖 RPC envelope、文本 prompt、设置 JSON patch、队列 action 和附件引用。`--smoke` 不发送 prompt、不修改 workspace 或 credentials；它在临时 `DSH_HOME` 中验证 `host.describe`、session、workspace、settings、model 与 preset 的只读 API。`--smoke /path/to/App.app` 可验证非默认产物。
